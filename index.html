@@ -1,0 +1,647 @@
+
+<!DOCTYPE html>
+<html lang="id" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Absensi Guru Masuk Mengajar</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        school: {
+                            50: '#f0f4f8',
+                            100: '#dbeafe',
+                            600: '#1e40af', // Deep blue
+                            700: '#1d4ed8',
+                            800: '#1e3a8a', // Dark Navy
+                            900: '#0f172a',
+                        },
+                        accent: {
+                            500: '#10b981', // Emerald green
+                            600: '#059669',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800">
+
+    <!-- HEADER -->
+    <header class="bg-gradient-to-r from-school-800 to-school-600 text-white shadow-md sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-white/10 p-2 rounded-lg backdrop-blur-sm">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                    </svg>
+                </div>
+                <div class="text-center sm:text-left">
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight">SIAP-GURU</h1>
+                    <p class="text-xs text-school-100 font-medium">Presensi & Koneksi Real-Time Google Sheets</p>
+                </div>
+            </div>
+            
+            <div class="flex flex-col items-center sm:items-end gap-1">
+                <div class="text-sm font-semibold bg-white/10 px-3 py-1 rounded-full backdrop-blur-sm flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="live-clock">00:00:00</span>
+                </div>
+                <span id="sheets-status" class="text-[10px] text-amber-200 bg-amber-900/30 px-2 py-0.5 rounded border border-amber-500/30">
+                    Google Sheets Belum Terhubung
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+
+        <!-- CONFIGURATION BOX (GOOGLE SHEETS WEB APP URL) -->
+        <section class="bg-amber-50 border border-amber-200 rounded-2xl p-4 sm:p-5">
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <h2 class="text-sm font-bold text-amber-800 flex items-center gap-2">
+                        <span>⚙️ Integrasi Google Sheets API</span>
+                    </h2>
+                    <p class="text-xs text-amber-700 leading-relaxed">
+                        Masukkan URL Web App dari Google Apps Script hasil deploy Anda untuk mengirimkan absensi secara langsung ke Spreadsheet.
+                    </p>
+                </div>
+                <div class="w-full md:w-3/5 flex flex-col sm:flex-row gap-2">
+                    <input type="text" id="sheets-url-input" placeholder="https://script.google.com/macros/s/.../exec" 
+                        class="flex-grow px-3 py-2 bg-white border border-amber-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-school-600 focus:border-transparent text-xs">
+                    <button id="btn-save-config" class="bg-school-800 hover:bg-school-700 text-white font-semibold px-4 py-2 rounded-xl text-xs transition-all active:scale-95 whitespace-nowrap">
+                        Simpan Koneksi
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- GRID LAYOUT -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- LEFT COLUMN: FORM INPUT -->
+            <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 transition-all duration-300 hover:shadow-md">
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                    <div class="flex items-center gap-2">
+                        <span class="p-1.5 bg-school-50 rounded-lg text-school-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                            </svg>
+                        </span>
+                        <h2 class="text-lg font-bold text-slate-800">Form Masuk Mengajar</h2>
+                    </div>
+                    <button id="btn-quick-fill" class="text-xs text-school-600 hover:text-school-800 bg-school-50 hover:bg-school-100 px-2.5 py-1.5 rounded-lg font-medium transition-all duration-200 active:scale-95" type="button">
+                        ⚡ Isi Instan
+                    </button>
+                </div>
+
+                <form id="attendance-form" class="space-y-4">
+                    <!-- Nama Guru -->
+                    <div>
+                        <label for="guru" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Nama Guru *</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                                </svg>
+                            </span>
+                            <input type="text" id="guru" required placeholder="Contoh: Dra. Sri Wahyuni" 
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-school-600 focus:border-transparent transition-all duration-200 text-sm">
+                        </div>
+                    </div>
+
+                    <!-- Row: Kelas & Mapel -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Kelas -->
+                        <div>
+                            <label for="kelas" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Kelas *</label>
+                            <select id="kelas" required 
+                                class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-school-600 focus:border-transparent transition-all duration-200 text-sm">
+                                <option value="" disabled selected>Pilih Kelas</option>
+                                <!-- Daftar kelas akan diisi secara otomatis oleh JavaScript -->
+                            </select>
+                        </div>
+
+                        <!-- Mata Pelajaran -->
+                        <div>
+                            <label for="mapel" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Mata Pelajaran *</label>
+                            <input type="text" id="mapel" required placeholder="Contoh: Matematika" 
+                                class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-school-600 focus:border-transparent transition-all duration-200 text-sm">
+                        </div>
+                    </div>
+
+                    <!-- Jam Masuk -->
+                    <div>
+                        <label for="jam-masuk" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Jam Masuk Kelas *</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </span>
+                            <input type="time" id="jam-masuk" required 
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-school-600 focus:border-transparent transition-all duration-200 text-sm">
+                        </div>
+                    </div>
+
+                    <!-- Ringkasan Materi -->
+                    <div>
+                        <label for="ringkasan" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Ringkasan Materi Ajar *</label>
+                        <textarea id="ringkasan" required rows="3" placeholder="Sebutkan pokok bahasan atau aktivitas belajar hari ini..." 
+                            class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-school-600 focus:border-transparent transition-all duration-200 text-sm resize-none"></textarea>
+                    </div>
+
+                    <!-- Action Button -->
+                    <button type="submit" id="btn-submit" 
+                        class="w-full bg-gradient-to-r from-school-800 to-school-600 hover:from-school-700 hover:to-school-600 text-white font-semibold py-3 px-4 rounded-xl shadow-sm hover:shadow-md active:scale-[0.98] transition-all duration-150 flex items-center justify-center gap-2 mt-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span>Simpan & Kirim Absen</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- RIGHT COLUMN: HISTORY TABLE -->
+            <section class="lg:col-span-7 space-y-4">
+                
+                <!-- SUMMARY & SEARCH -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="w-full sm:w-auto">
+                        <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-school-600"></span>
+                            Riwayat Sesi Ini (Tersimpan Lokal)
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Total diinput: <span id="summary-count" class="font-bold text-school-600">0</span> guru mengajar</p>
+                    </div>
+                    
+                    <div class="relative w-full sm:w-64">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                        </span>
+                        <input type="text" id="search-input" placeholder="Cari nama guru..." 
+                            class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-school-600 focus:border-transparent transition-all duration-200 text-xs">
+                    </div>
+                </div>
+
+                <!-- LIST / TABLE CONTAINER -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                    
+                    <!-- DESKTOP TABLE -->
+                    <div class="hidden md:block overflow-x-auto">
+                        <table class="w-full border-collapse text-left">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200/60 text-slate-500 text-xs font-semibold uppercase tracking-wider">
+                                    <th class="py-3.5 px-4 text-center w-12">No</th>
+                                    <th class="py-3.5 px-4">Guru</th>
+                                    <th class="py-3.5 px-4">Kelas & Mapel</th>
+                                    <th class="py-3.5 px-4 w-28">Jam Masuk</th>
+                                    <th class="py-3.5 px-4">Materi Ajar</th>
+                                    <th class="py-3.5 px-4 text-center w-20">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="desktop-tbody" class="divide-y divide-slate-100 text-sm">
+                                <!-- Dynamic Data -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- MOBILE CARDS -->
+                    <div id="mobile-card-container" class="block md:hidden divide-y divide-slate-100 p-2 space-y-3">
+                        <!-- Dynamic Mobile Cards -->
+                    </div>
+
+                    <!-- EMPTY STATE -->
+                    <div id="empty-state" class="p-8 text-center flex flex-col items-center justify-center space-y-3">
+                        <div class="p-4 bg-slate-50 rounded-full text-slate-400">
+                            <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-slate-700">Belum Ada Absensi di Sesi Ini</h3>
+                            <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">Isi formulir dan pastikan Anda mengonfigurasikan Google Sheets di atas.</p>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- CONFIRMATION MODAL -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 overflow-y-auto hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity"></div>
+        <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+            <div class="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-md border border-slate-100 scale-95 opacity-0 transition-all duration-300" id="confirm-modal-box">
+                <div class="bg-white px-4 pb-4 pt-5 sm:p-6 sm:pb-4">
+                    <div class="sm:flex sm:items-start">
+                        <div class="mx-auto flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600 sm:mx-0 sm:h-10 sm:w-10">
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                        </div>
+                        <div class="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left">
+                            <h3 class="text-base font-semibold leading-6 text-slate-900">Hapus Log Absensi</h3>
+                            <p class="text-xs sm:text-sm text-slate-500 mt-2">Ingin menghapus baris absensi dari tampilan layar browser Anda? Tindakan ini hanya menghapus cache lokal.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-slate-50 px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6 gap-2">
+                    <button type="button" id="confirm-delete-btn" class="inline-flex w-full justify-center rounded-xl bg-red-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-500 active:scale-95 transition-all sm:ml-3 sm:w-auto">
+                        Hapus dari Tampilan
+                    </button>
+                    <button type="button" id="cancel-delete-btn" class="mt-3 inline-flex w-full justify-center rounded-xl bg-white px-3 py-2 text-sm font-semibold text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 hover:bg-slate-50 active:scale-95 transition-all sm:mt-0 sm:w-auto">
+                        Batal
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOASTS -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3 max-w-sm w-full px-4 sm:px-0"></div>
+
+    <script>
+        // ==========================================
+        //  PENGATURAN DAFTAR KELAS (UBAH DI SINI)
+        // ==========================================
+        const DAFTAR_KELAS = [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+        ];
+
+        // Local State
+        let localData = [];
+        let selectedIdToDelete = null;
+
+        // Elements
+        const liveClockEl = document.getElementById('live-clock');
+        const sheetsStatusEl = document.getElementById('sheets-status');
+        const sheetsUrlInput = document.getElementById('sheets-url-input');
+        const btnSaveConfig = document.getElementById('btn-save-config');
+        const selectKelas = document.getElementById('kelas');
+        
+        const attendanceForm = document.getElementById('attendance-form');
+        const searchInput = document.getElementById('search-input');
+        const btnQuickFill = document.getElementById('btn-quick-fill');
+        const desktopTbody = document.getElementById('desktop-tbody');
+        const mobileCardContainer = document.getElementById('mobile-card-container');
+        const emptyState = document.getElementById('empty-state');
+        const summaryCount = document.getElementById('summary-count');
+
+        const confirmModal = document.getElementById('confirm-modal');
+        const confirmModalBox = document.getElementById('confirm-modal-box');
+        const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+        const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
+
+        // Render Daftar Kelas ke Dropdown Select Secara Otomatis
+        const renderDaftarKelas = () => {
+            // Bersihkan pilihan lama, sisakan placeholder pertama
+            selectKelas.innerHTML = '<option value="" disabled selected>Pilih Kelas</option>';
+            
+            DAFTAR_KELAS.forEach(kelas => {
+                const opt = document.createElement('option');
+                opt.value = kelas;
+                opt.textContent = `Kelas ${kelas}`;
+                selectKelas.appendChild(opt);
+            });
+        };
+
+        // Clock Update
+        setInterval(() => {
+            const now = new Date();
+            liveClockEl.textContent = now.toLocaleTimeString('id-ID', { hour12: false });
+        }, 1000);
+
+        // Toast Helper
+        const showToast = (message, type = 'success') => {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let bgClass = 'bg-white border-l-4 border-emerald-500 text-slate-800';
+            let iconSvg = `<svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+
+            if (type === 'error') {
+                bgClass = 'bg-white border-l-4 border-red-500 text-slate-800';
+                iconSvg = `<svg class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>`;
+            } else if (type === 'info') {
+                bgClass = 'bg-white border-l-4 border-blue-500 text-slate-800';
+                iconSvg = `<svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+            }
+
+            toast.className = `flex items-center gap-3 p-4 rounded-xl shadow-lg border border-slate-100 transition-all duration-300 transform translate-y-2 opacity-0 ${bgClass}`;
+            toast.innerHTML = `
+                <div class="flex-shrink-0">${iconSvg}</div>
+                <div class="flex-grow text-xs sm:text-sm font-medium">${message}</div>
+                <button class="text-slate-400 hover:text-slate-600 focus:outline-none ml-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            `;
+
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
+            toast.querySelector('button').addEventListener('click', () => removeToast(toast));
+            setTimeout(() => removeToast(toast), 4000);
+        };
+
+        const removeToast = (toast) => {
+            toast.classList.add('translate-y-2', 'opacity-0');
+            setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 300);
+        };
+
+        // Form Time Handler
+        const setInitialTime = () => {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('jam-masuk').value = `${hours}:${minutes}`;
+        };
+
+        // Load & Save API Configuration
+        const loadAPIConfig = () => {
+            const savedUrl = localStorage.getItem('google_sheets_apps_script_url');
+            if (savedUrl) {
+                sheetsUrlInput.value = savedUrl;
+                updateStatusLabel(true);
+            }
+        };
+
+        const updateStatusLabel = (isConnected) => {
+            if (isConnected) {
+                sheetsStatusEl.className = "text-[10px] text-emerald-200 bg-emerald-900/30 px-2 py-0.5 rounded border border-emerald-500/30 font-medium flex items-center gap-1";
+                sheetsStatusEl.innerHTML = `
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    Terkoneksi Google Sheets
+                `;
+            } else {
+                sheetsStatusEl.className = "text-[10px] text-amber-200 bg-amber-900/30 px-2 py-0.5 rounded border border-amber-500/30 font-medium";
+                sheetsStatusEl.textContent = "Google Sheets Belum Terhubung";
+            }
+        };
+
+        btnSaveConfig.addEventListener('click', () => {
+            const urlVal = sheetsUrlInput.value.trim();
+            if (urlVal.startsWith('https://script.google.com/')) {
+                localStorage.setItem('google_sheets_apps_script_url', urlVal);
+                updateStatusLabel(true);
+                showToast("URL Google Apps Script disimpan! Data akan diteruskan ke Google Sheets.", "success");
+            } else if (urlVal === '') {
+                localStorage.removeItem('google_sheets_apps_script_url');
+                updateStatusLabel(false);
+                showToast("Koneksi eksternal dinonaktifkan. Data hanya disimpan lokal di browser.", "info");
+            } else {
+                showToast("Format URL Apps Script tidak valid!", "error");
+            }
+        });
+
+        // Offline Database Simulation & Display Render
+        const loadLocalHistory = () => {
+            const stored = localStorage.getItem('absensi_history_local');
+            if (stored) {
+                try {
+                    localData = JSON.parse(stored);
+                } catch (e) {
+                    localData = [];
+                }
+            }
+            renderTable();
+        };
+
+        const renderTable = () => {
+            const queryVal = searchInput.value.toLowerCase().trim();
+            const filtered = localData.filter(item => {
+                return item.guru.toLowerCase().includes(queryVal) || 
+                       item.mapel.toLowerCase().includes(queryVal) ||
+                       item.kelas.toLowerCase().includes(queryVal);
+            });
+
+            summaryCount.textContent = filtered.length;
+            desktopTbody.innerHTML = '';
+            mobileCardContainer.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            filtered.forEach((item, index) => {
+                // Desktop row
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50/70 transition-colors border-b border-slate-100 last:border-none";
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-center font-medium text-slate-400">${index + 1}</td>
+                    <td class="py-3 px-4 font-semibold text-slate-800">${escapeHTML(item.guru)}</td>
+                    <td class="py-3 px-4">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="px-2 py-0.5 bg-school-100 text-school-800 text-xs font-semibold rounded-full">${escapeHTML(item.kelas)}</span>
+                            <span class="text-xs text-slate-600">${escapeHTML(item.mapel)}</span>
+                        </div>
+                    </td>
+                    <td class="py-3 px-4 font-semibold text-slate-700">${escapeHTML(item.jam_masuk)} WIB</td>
+                    <td class="py-3 px-4 text-xs text-slate-500 max-w-xs break-words font-medium">${escapeHTML(item.ringkasan)}</td>
+                    <td class="py-3 px-4 text-center">
+                        <button data-id="${item.id}" class="btn-delete text-red-500 hover:text-red-700 p-2 hover:bg-red-50 rounded-lg inline-flex items-center justify-center transition-all active:scale-90">
+                            <svg class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </td>
+                `;
+                desktopTbody.appendChild(tr);
+
+                // Mobile Card
+                const card = document.createElement('div');
+                card.className = "bg-white p-4 rounded-xl border border-slate-100 shadow-sm space-y-3";
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="text-[10px] text-slate-400 font-bold block">GURU</span>
+                            <h3 class="font-bold text-slate-800 text-sm">${escapeHTML(item.guru)}</h3>
+                        </div>
+                        <span class="bg-indigo-50 text-indigo-700 text-[10px] px-2 py-1 rounded font-bold">${escapeHTML(item.jam_masuk)}</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-slate-50">
+                        <div>
+                            <span class="text-[10px] text-slate-400 font-semibold block">KELAS</span>
+                            <span class="inline-block mt-0.5 px-2 py-0.5 bg-school-100 text-school-800 rounded font-bold">${escapeHTML(item.kelas)}</span>
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-slate-400 font-semibold block">MAPEL</span>
+                            <span class="inline-block mt-1 font-semibold text-slate-700">${escapeHTML(item.mapel)}</span>
+                        </div>
+                    </div>
+                    <div class="pt-2 border-t border-slate-50 text-xs">
+                        <p class="text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-100">${escapeHTML(item.ringkasan)}</p>
+                    </div>
+                    <div class="flex justify-end pt-1">
+                        <button data-id="${item.id}" class="btn-delete w-full py-2 bg-red-50 text-red-600 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-all">
+                            Hapus Baris
+                        </button>
+                    </div>
+                `;
+                mobileCardContainer.appendChild(card);
+            });
+
+            // Action deletion handlers
+            document.querySelectorAll('.btn-delete').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    selectedIdToDelete = e.target.getAttribute('data-id');
+                    confirmModal.classList.remove('hidden');
+                    setTimeout(() => confirmModalBox.classList.remove('scale-95', 'opacity-0'), 10);
+                });
+            });
+        };
+
+        // Confirmation Actions
+        cancelDeleteBtn.addEventListener('click', () => {
+            confirmModalBox.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => confirmModal.classList.add('hidden'), 300);
+        });
+
+        confirmDeleteBtn.addEventListener('click', () => {
+            if (selectedIdToDelete) {
+                localData = localData.filter(item => item.id !== selectedIdToDelete);
+                localStorage.setItem('absensi_history_local', JSON.stringify(localData));
+                renderTable();
+                showToast("Log absensi dihapus dari layar browser.", "info");
+            }
+            confirmModalBox.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => confirmModal.classList.add('hidden'), 300);
+        });
+
+        // Submit Logic (Sheets integration)
+        attendanceForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const guru = document.getElementById('guru').value.trim();
+            const kelas = document.getElementById('kelas').value;
+            const mapel = document.getElementById('mapel').value.trim();
+            const jamMasuk = document.getElementById('jam-masuk').value;
+            const ringkasan = document.getElementById('ringkasan').value.trim();
+
+            const btnSubmit = document.getElementById('btn-submit');
+            const originalBtnContent = btnSubmit.innerHTML;
+
+            btnSubmit.disabled = true;
+            btnSubmit.innerHTML = `
+                <div class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                <span>Mengirim ke Sheets...</span>
+            `;
+
+            const payload = { guru, kelas, mapel, jam_masuk: jamMasuk, ringkasan };
+
+            const sheetApiUrl = localStorage.getItem('google_sheets_apps_script_url');
+
+            let sheetsSuccess = false;
+
+            if (sheetApiUrl) {
+                try {
+                    const response = await fetch(sheetApiUrl, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    sheetsSuccess = true;
+                    showToast("Absensi sukses terekam langsung di Google Sheets!", "success");
+                } catch (err) {
+                    console.error("Gagal mengirim ke Sheets:", err);
+                    showToast("Gagal mengirim ke Sheets. Menyimpan secara lokal saja.", "error");
+                }
+            } else {
+                showToast("Data disimpan ke browser. Sambungkan Google Sheets di panel atas untuk pengiriman cloud.", "info");
+            }
+
+            const logId = "log-" + Date.now();
+            localData.unshift({ id: logId, ...payload });
+            localStorage.setItem('absensi_history_local', JSON.stringify(localData));
+            renderTable();
+
+            attendanceForm.reset();
+            setInitialTime();
+
+            btnSubmit.disabled = false;
+            btnSubmit.innerHTML = originalBtnContent;
+        });
+
+        // Quickfill helper
+        btnQuickFill.addEventListener('click', () => {
+            const gurumock = ["Drs. Anwar Fuadi", "Rini Astuti, S.Pd", "Bambang Pamungkas, M.T", "Siti Aminah, S.Ag"];
+            const mapelmock = ["Fisika Terapan", "Bahasa Indonesia", "Pemrograman Dasar", "Pendidikan Agama"];
+            
+            // Mengambil salah satu kelas secara dinamis dari DAFTAR_KELAS yang diatur user
+            const kelasmock = DAFTAR_KELAS.length > 0 ? DAFTAR_KELAS : ["X-A"];
+            const randKelas = kelasmock[Math.floor(Math.random() * kelasmock.length)];
+            
+            const materimock = [
+                "Menghitung percepatan gravitasi bumi menggunakan pendulum.",
+                "Menelaah unsur intrinsik cerpen bertema gotong royong.",
+                "Praktikum logika percabangan IF-ELSE menggunakan JavaScript.",
+                "Kajian sejarah kebudayaan dan nilai-nilai toleransi beragama."
+            ];
+
+            const idx = Math.floor(Math.random() * gurumock.length);
+
+            document.getElementById('guru').value = gurumock[idx];
+            document.getElementById('kelas').value = randKelas;
+            document.getElementById('mapel').value = mapelmock[idx];
+            document.getElementById('ringkasan').value = materimock[idx];
+            setInitialTime();
+
+            showToast("Data sampel siap digunakan!", "info");
+        });
+
+        searchInput.addEventListener('input', renderTable);
+
+        // Sanitize
+        const escapeHTML = (str) => {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, t => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[t] || t));
+        };
+
+        // Init setup
+        setInitialTime();
+        renderDaftarKelas();
+        loadAPIConfig();
+        loadLocalHistory();
+    </script>
+</body>
+</html>
